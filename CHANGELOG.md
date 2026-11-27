@@ -1,4 +1,4 @@
-# Changelog
+# Changelog 
 
 Bu dosya SDK'daki önemli değişiklikleri listeler.
 
