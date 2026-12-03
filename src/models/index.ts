@@ -1,5 +1,13 @@
 // Auto-generated from openapi.yaml
 
+/** CurrentOrganization model */
+export interface CurrentOrganization {
+  /** ID of the organization associated with the API token. */
+  organizationID: string;
+  /** ID of the default sender address, or null if none is configured. */
+  defaultSenderAddressID: string | null;
+}
+
 /** Address model */
 export interface Address {
   address1?: string;

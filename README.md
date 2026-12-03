@@ -52,6 +52,8 @@ Yeni gönderide alıcı için `recipientAddressID` veya satır içi `recipientAd
 
 ## Hızlı Başlangıç
 
+API token’ının bağlı olduğu organizasyonu almak için `const org = await client.organizations.getCurrent()` çağrısını kullanabilirsiniz. `org.organizationID` organizasyonun kimliğidir. Varsayılan gönderici adresi tanımlı değilse `org.defaultSenderAddressID` değeri `null` olur.
+
 ```ts
 import { GeliverClient } from "@geliver/sdk";
 
