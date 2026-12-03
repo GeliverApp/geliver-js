@@ -6,10 +6,14 @@ This file documents notable changes in the SDK.
 
 ## Sürüm / Version
 
-- Türkçe: Bu değişiklikler `1.4.0` sürümünde yer alır.
-- English: These changes are included in version `1.4.0`.
+- Türkçe: Bu değişiklikler `1.5.0` sürümünde yer alır.
+- English: These changes are included in version `1.5.0`.
 
 ## Türkçe
+
+### 1.5.0
+
+- `organizations.getCurrent()` API token’ına bağlı organizasyonun kimliğini ve varsa varsayılan gönderici adresinin kimliğini döndürür.
 
 ### 1.4.0
 
@@ -33,6 +37,10 @@ This file documents notable changes in the SDK.
 - README örnekleri, etiketin daha sonra `transactions.acceptOffer(...)` ile satın alınabileceğini açıklar.
 
 ## English
+
+### 1.5.0
+
+- `organizations.getCurrent()` returns the organization ID for the API token and the default sender address ID, if configured.
 
 ### 1.4.0
 
