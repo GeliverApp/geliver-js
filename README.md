@@ -283,15 +283,7 @@ Webhook oluşturma yanıtındaki `data.secret` yalnızca bir kez döner. Bu değ
 
 İmzalanan veri, UTF-8 olarak kodlanmış `timestamp + "." + deliveryID + "."` öneki ile ham gövde baytlarının birleşimidir. Anahtar `data.secret` metninin UTF-8 baytlarıdır. Backend sonucu `v1=<hex>` biçiminde gönderir. Geçersiz imzayı 401 ile reddedin. İmzasız eski bir aboneliği imzalı kullanmak için yeniden oluşturun.
 
-**Tekrar teslimat (idempotency).** Backend bir teslimatı yeniden denerken aynı ID'yi kullanır. İmzayı doğruladıktan sonra aşağıdaki PostgreSQL sorgusunu iş değişikliğiyle aynı transaction içinde çalıştırın. `webhook_receipts.delivery_id` alanı `text PRIMARY KEY` olmalıdır.
-
-```sql
-INSERT INTO webhook_receipts (delivery_id) VALUES ($1)
-ON CONFLICT (delivery_id) DO NOTHING
-RETURNING delivery_id;
-```
-
-Satır dönerse iş değişikliğini uygulayıp commit edin. Satır dönmezse teslimat daha önce işlenmiştir. Her iki durumda da başarılı işlemden sonra 2xx dönün. Geçici bir hata olursa rollback yapıp 5xx dönün ki aynı teslimat tekrar işlenebilsin.
+**Tekrar teslimat (idempotency).** Geliver aynı teslimatı yeniden gönderdiğinde `X-Geliver-Delivery-Id` değeri değişmez. İmzayı doğruladıktan sonra bu ID için işlemi zaten tamamladıysanız işlemi tekrarlamadan 2xx dönün. Geçici bir hata işlemin tamamlanmasını engellerse 5xx dönün ve bir sonraki denemede teslimatı yeniden işleyin.
 
 ```ts
 const body = req.body; // express.raw({ type: "application/json", inflate: false })

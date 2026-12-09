@@ -12,8 +12,8 @@ app.post('/webhooks/geliver', express.raw({ type: 'application/json', inflate: f
     return res.sendStatus(401);
   }
   const deliveryId = req.headers['x-geliver-delivery-id'];
-  // In the same DB transaction, insert deliveryId under a unique key and apply the update
-  // only on insert. A committed duplicate gets 2xx. Roll back transient failures and return 5xx.
+  // If processing for deliveryId already succeeded, return 2xx without repeating it.
+  // On a transient failure, return 5xx so the same delivery can be retried.
   const evt: WebhookUpdateTrackingRequest = JSON.parse(req.body.toString('utf8'));
   if (evt.event === 'TRACK_UPDATED') {
     console.log('Tracking update:', deliveryId, evt.data.trackingUrl, evt.data.trackingNumber);
