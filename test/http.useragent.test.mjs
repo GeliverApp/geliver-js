@@ -25,6 +25,6 @@ test('http sets default User-Agent in Node', async () => {
         ? headers.find(([k]) => String(k).toLowerCase() === 'user-agent')?.[1]
         : headers?.['User-Agent'] ?? headers?.['user-agent'];
 
-  assert.equal(ua, 'geliver-js/1.5.0');
+  assert.equal(ua, 'geliver-js/2.0.0');
 });
 

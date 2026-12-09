@@ -279,42 +279,22 @@ console.log(tx.shipment?.id); // return shipment id, API döndürüyorsa
 
 ## Webhooklar
 
-```ts
-import http from "node:http";
-import {
-  verifyWebhookSignature,
-  WebhookUpdateTrackingRequest,
-} from "@geliver/sdk";
+Webhook oluşturma yanıtındaki `data.secret` yalnızca bir kez döner. Bu değeri alıcıda `GELIVER_WEBHOOK_SECRET` olarak saklayın. Doğrulama varsayılan olarak açıktır. Eski alıcı kodunda doğrulamayı kapatan seçeneği kaldırın. JSON'u ayrıştırmadan önce ham gövdeyi doğrulayın. SDK, `X-Geliver-Timestamp`, `X-Geliver-Delivery-Id` ve `X-Geliver-Signature` başlıklarıyla HMAC-SHA256 imzasını ve ±5 dakikalık zaman aralığını kontrol eder.
 
-http
-  .createServer(async (req, res) => {
-    if (req.method === "POST" && req.url === "/webhooks/geliver") {
-      const chunks: Buffer[] = [];
-      for await (const ch of req) chunks.push(ch as Buffer);
-      const body = Buffer.concat(chunks).toString("utf8");
-      const ok = verifyWebhookSignature(body, req.headers as any, {
-        enableVerification: false,
-      });
-      if (!ok) {
-        res.statusCode = 400;
-        return res.end("invalid");
-      }
-      const evt = JSON.parse(body) as WebhookUpdateTrackingRequest;
-      if (evt.event === "TRACK_UPDATED") {
-        console.log(
-          "Tracking update:",
-          evt.data.trackingUrl,
-          evt.data.trackingNumber
-        );
-      }
-      res.end("ok");
-    } else {
-      res.statusCode = 404;
-      res.end();
-    }
-  })
-  .listen(3000);
+İmzalanan veri, UTF-8 olarak kodlanmış `timestamp + "." + deliveryID + "."` öneki ile ham gövde baytlarının birleşimidir. Anahtar `data.secret` metninin UTF-8 baytlarıdır. Backend sonucu `v1=<hex>` biçiminde gönderir. Geçersiz imzayı 401 ile reddedin. İmzasız eski bir aboneliği imzalı kullanmak için yeniden oluşturun.
+
+**Tekrar teslimat (idempotency).** Geliver aynı teslimatı yeniden gönderdiğinde `X-Geliver-Delivery-Id` değeri değişmez. İmzayı doğruladıktan sonra bu ID için işlemi zaten tamamladıysanız işlemi tekrarlamadan 2xx dönün. Geçici bir hata işlemin tamamlanmasını engellerse 5xx dönün ve bir sonraki denemede teslimatı yeniden işleyin.
+
+```ts
+const body = req.body; // express.raw({ type: "application/json", inflate: false })
+if (!verifyWebhookSignature(body, req.headers, { secret })) return res.sendStatus(401);
+const deliveryId = req.headers["x-geliver-delivery-id"];
+const event = JSON.parse(body.toString("utf8"));
 ```
+
+[Webhook alıcısı örneği](examples/webhook-server-express.ts)
+
+Kayıtlı aboneliğe imzalı test göndermek için `client.webhooks.test({ id: webhookId })` çağrısını kullanın. Yalnızca tür ve URL ile yapılan test imzasız gönderilir.
 
 ### Webhookları Yönetme
 

@@ -1,20 +1,24 @@
-// Minimal webhook server using Express
-// Install: npm i express @types/express
+// Example dependencies: npm install express @types/express
 import express from 'express';
-import { verifyWebhookSignature } from '../src/webhooks.js';
-import type { WebhookUpdateTrackingRequest } from '../src/models/index.js';
+import { verifyWebhookSignature, type WebhookUpdateTrackingRequest } from '@geliver/sdk';
 
 const app = express();
-app.use(express.json({ type: '*/*' }));
+const secret = process.env.GELIVER_WEBHOOK_SECRET;
+if (!secret) throw new Error('Set GELIVER_WEBHOOK_SECRET to the subscription signing secret');
 
-app.post('/webhooks/geliver', (req, res) => {
-  const ok = verifyWebhookSignature(JSON.stringify(req.body), req.headers as any, { enableVerification: false });
-  if (!ok) return res.status(400).send('invalid');
-  const evt = req.body as WebhookUpdateTrackingRequest;
-  if (evt.event === 'TRACK_UPDATED') {
-    console.log('Tracking update:', evt.data.trackingUrl, evt.data.trackingNumber);
+app.post('/webhooks/geliver', express.raw({ type: 'application/json', inflate: false }), (req, res) => {
+  // Verify the signed bytes before decoding JSON.
+  if (!Buffer.isBuffer(req.body) || !verifyWebhookSignature(req.body, req.headers, { secret })) {
+    return res.sendStatus(401);
   }
-  res.send('ok');
+  const deliveryId = req.headers['x-geliver-delivery-id'];
+  // If processing for deliveryId already succeeded, return 2xx without repeating it.
+  // On a transient failure, return 5xx so the same delivery can be retried.
+  const evt: WebhookUpdateTrackingRequest = JSON.parse(req.body.toString('utf8'));
+  if (evt.event === 'TRACK_UPDATED') {
+    console.log('Tracking update:', deliveryId, evt.data.trackingUrl, evt.data.trackingNumber);
+  }
+  return res.sendStatus(200);
 });
 
-app.listen(3000, () => console.log('listening on :3000'));
+app.listen(3000);

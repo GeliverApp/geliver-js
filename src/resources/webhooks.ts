@@ -19,7 +19,7 @@ export class WebhooksResource {
   }
 
   /** Trigger test webhook delivery. */
-  test(body: { type: string; url: string }): Promise<{ result: boolean } | any> {
+  test(body: { id: string } | { type: string; url: string }): Promise<{ result: boolean } | any> {
     return this.http.request('PUT', '/webhook', { body });
   }
 }
