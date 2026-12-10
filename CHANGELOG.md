@@ -6,10 +6,14 @@ This file documents notable changes in the SDK.
 
 ## Sürüm / Version
 
-- Türkçe: Bu değişiklikler `2.0.0` sürümünde yer alır.
-- English: These changes are included in version `2.0.0`.
+- Türkçe: Bu değişiklikler `2.0.1` sürümünde yer alır.
+- English: These changes are included in version `2.0.1`.
 
 ## Türkçe
+
+### 2.0.1
+
+- Temiz pnpm kurulumlarında TypeScript derlemesi için Node tipleri doğrudan geliştirme bağımlılığı olarak tanımlandı.
 
 ### 2.0.0
 
@@ -42,6 +46,10 @@ This file documents notable changes in the SDK.
 - README örnekleri, etiketin daha sonra `transactions.acceptOffer(...)` ile satın alınabileceğini açıklar.
 
 ## English
+
+### 2.0.1
+
+- Declare Node types as a direct development dependency so TypeScript builds after a clean pnpm install.
 
 ### 2.0.0
 
