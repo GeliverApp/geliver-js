@@ -29,7 +29,7 @@ export class AddressesResource {
 
   /** List addresses with optional pagination and role filter. */
   list(params?: { isRecipientAddress?: boolean; limit?: number; page?: number }): Promise<{ data: Address[]; limit?: number; page?: number; totalRows?: number; totalPages?: number; }> {
-    return this.http.request('GET', '/addresses', { query: params as any });
+    return this.http.request('GET', '/addresses', { query: params, keepEnvelope: true });
   }
 
   /** Get address by ID. */

@@ -9,7 +9,7 @@ export class ParcelTemplatesResource {
   }
 
   list(): Promise<{ data: ParcelTemplate[] }> {
-    return this.http.request('GET', '/parceltemplates');
+    return this.http.request('GET', '/parceltemplates', { keepEnvelope: true });
   }
 
   delete(templateID: string): Promise<{ result: boolean } | any> {

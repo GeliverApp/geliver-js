@@ -13,7 +13,7 @@ export class ShipmentsResource {
   create(body: CreateShipmentRequest): Promise<Shipment> {
     const payload: any = { ...body };
     validateShipmentAddresses(payload);
-    if (payload.order && !payload.order.sourceCode) payload.order.sourceCode = 'SDK';
+    if (payload.order && !payload.order.sourceCode) payload.order = { ...payload.order, sourceCode: 'SDK' };
     if (payload.recipientAddress && !payload.recipientAddress.phone) throw new Error('recipientAddress.phone is required');
     for (const k of ['length','width','height','weight']) {
       if (payload[k] !== undefined && payload[k] !== null) payload[k] = String(payload[k]);
@@ -35,7 +35,7 @@ export class ShipmentsResource {
   list(params?: ListParams): Promise<{
     limit?: number; page?: number; totalRows?: number; totalPages?: number; data: Shipment[];
   }> {
-    return this.http.request('GET', '/shipments', { query: params as any });
+    return this.http.request('GET', '/shipments', { query: params, keepEnvelope: true });
   }
 
   async *listAll(params?: Omit<ListParams, 'page'>): AsyncGenerator<Shipment> {

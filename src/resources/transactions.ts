@@ -42,7 +42,7 @@ export class TransactionsResource {
 
     const payload: any = { ...(shipmentBody as any) };
     validateShipmentAddresses(payload);
-    if (payload.order && !payload.order.sourceCode) payload.order.sourceCode = 'SDK';
+    if (payload.order && !payload.order.sourceCode) payload.order = { ...payload.order, sourceCode: 'SDK' };
     if (payload.recipientAddress && !payload.recipientAddress.phone) throw new Error('recipientAddress.phone is required');
     for (const k of ['length','width','height','weight']) {
       if (payload[k] !== undefined && payload[k] !== null) payload[k] = String(payload[k]);

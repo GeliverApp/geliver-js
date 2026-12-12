@@ -18,7 +18,7 @@ jobs:
           check-latest: true
           registry-url: 'https://registry.npmjs.org'
       - run: npm ci
-      - run: npm run build
+      - run: npm test
       - name: Publish to npm
         run: npm publish --access public
         env:
