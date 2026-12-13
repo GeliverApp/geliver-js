@@ -12,6 +12,6 @@ export class OrganizationsResource {
 
   /** Get organization balance information. */
   getBalance(organizationId: string): Promise<OrganizationBalance> {
-    return this.http.request('GET', `/organizations/${encodeURIComponent(organizationId)}/balance`);
+    return this.http.request('GET', `/organizations/${encodeURIComponent(organizationId)}/balance`, { keepEnvelope: true });
   }
 }

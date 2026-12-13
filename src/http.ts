@@ -13,7 +13,7 @@ export interface ClientOptions {
 
 const DEFAULT_BASE_URL = 'https://api.geliver.io/api/v1';
 // Keep in sync with js/package.json version
-const SDK_VERSION = '2.0.1';
+const SDK_VERSION = '2.0.2';
 const DEFAULT_USER_AGENT = `geliver-js/${SDK_VERSION}`;
 
 export class HttpClient {
@@ -55,6 +55,7 @@ export class HttpClient {
     body?: any;
     headers?: HeadersInitLike;
     signal?: AbortSignal;
+    keepEnvelope?: boolean;
   } = {}): Promise<T> {
     const url = new URL(this.baseUrl + path);
     if (options.query) {
@@ -67,69 +68,65 @@ export class HttpClient {
     const body = options.body === undefined ? undefined : JSON.stringify(options.body);
     const headers = this.buildHeaders(options.headers);
 
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), this.timeoutMs);
-    const signal = options.signal ?? controller.signal;
-
-    let attempt = 0;
-    let lastError: any;
-    while (attempt <= this.maxRetries) {
+    for (let attempt = 0; ; attempt++) {
       try {
-        const res = await this.transport(url.toString(), {
-          method, headers, body, signal,
-        });
-        clearTimeout(timer);
-        const text = await res.text();
+        const { res, text } = await this.send(url.toString(), { method, headers, body }, options.signal);
         let json: any;
         try { json = text ? JSON.parse(text) : undefined; } catch { json = undefined; }
 
         if (!res.ok) {
-          const err = new GeliverError(`HTTP ${res.status}` , {
+          throw new GeliverError(`HTTP ${res.status}`, {
             status: res.status,
-            code: (json as any)?.code,
+            code: json?.code,
             responseBody: json ?? text,
-            additionalMessage: (json as any)?.additionalMessage,
+            additionalMessage: json?.additionalMessage,
           });
-          if (this.shouldRetry(res.status, attempt)) {
-            attempt++;
-            await this.backoff(attempt);
-            continue;
-          }
-          throw err;
         }
 
-        // Unwrap response envelope if applicable
-        const envelope = json as ResponseEnvelope<any> | undefined;
-        if (envelope && (envelope.data !== undefined || envelope.result !== undefined)) {
-          if (envelope.result === false) {
-            throw new GeliverError(envelope.message || 'API error', {
-              code: (envelope as any)?.code,
-              responseBody: json,
-              additionalMessage: envelope.additionalMessage,
-            });
-          }
-          // If pagination-like fields exist, return full envelope to preserve metadata; otherwise return data
-          const hasPaging = envelope && (envelope.limit !== undefined || envelope.page !== undefined || envelope.totalPages !== undefined || envelope.totalRows !== undefined);
-          if (hasPaging) return json as T;
-          return (envelope.data as T) ?? (json as T);
+        const envelope = json as ResponseEnvelope<unknown> | undefined;
+        if (envelope?.result === false) {
+          throw new GeliverError(envelope.message || 'API error', {
+            code: envelope.code,
+            responseBody: json,
+            additionalMessage: envelope.additionalMessage,
+          });
         }
-        return (json as T) ?? (undefined as unknown as T);
-      } catch (e: any) {
-        lastError = e;
-        if (e?.name === 'AbortError') throw e;
-        attempt++;
-        if (attempt > this.maxRetries) break;
-        await this.backoff(attempt);
+        if (options.keepEnvelope) return (Array.isArray(json) ? { data: json } : json) as T;
+        const hasPaging = envelope && (envelope.limit !== undefined || envelope.page !== undefined ||
+          envelope.totalPages !== undefined || envelope.totalRows !== undefined);
+        if (hasPaging) return json as T;
+        return (envelope?.data ?? json) as T;
+      } catch (error) {
+        // A failed write may already have been processed by the server.
+        if (method !== 'GET' || attempt >= this.maxRetries || options.signal?.aborted) throw error;
+        if (error instanceof GeliverError) {
+          if (error.status !== 429 && (error.status ?? 0) < 500) throw error;
+        } else if (error instanceof Error && error.name === 'AbortError') {
+          throw error;
+        }
+        await this.backoff(attempt + 1);
       }
     }
-    throw lastError;
   }
 
-  private shouldRetry(status: number, attempt: number) {
-    if (attempt >= this.maxRetries) return false;
-    if (status === 429) return true;
-    if (status >= 500) return true;
-    return false;
+  private async send(url: string, init: RequestInit, signal?: AbortSignal) {
+    signal?.throwIfAborted();
+    const controller = new AbortController();
+    const abort = () => controller.abort(signal?.reason);
+    signal?.addEventListener('abort', abort, { once: true });
+    const timer = setTimeout(() => controller.abort(), this.timeoutMs);
+    try {
+      // A custom transport may ignore the signal while reading the body.
+      const aborted = new Promise<never>((_, reject) => {
+        controller.signal.addEventListener('abort', () => reject(controller.signal.reason), { once: true });
+      });
+      const response = this.transport(url, { ...init, signal: controller.signal })
+        .then(async res => ({ res, text: await res.text() }));
+      return await Promise.race([response, aborted]);
+    } finally {
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', abort);
+    }
   }
 
   private async backoff(attempt: number) {
@@ -141,19 +138,11 @@ export class HttpClient {
 
   // Perform a raw request to an absolute URL using the configured transport.
   async raw(url: string, init?: RequestInit): Promise<Response> {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), this.timeoutMs);
-    try {
-      const nextInit: RequestInit = { ...init, signal: controller.signal };
-      if (this.userAgent) {
-        const h = new Headers(init?.headers as any);
-        if (!h.has('User-Agent')) h.set('User-Agent', this.userAgent);
-        nextInit.headers = h as any;
-      }
-      const res = await this.transport(url, nextInit);
-      return res as any;
-    } finally {
-      clearTimeout(timer);
-    }
+    const headers = new Headers(init?.headers);
+    if (this.userAgent && !headers.has('User-Agent')) headers.set('User-Agent', this.userAgent);
+    // The caller consumes the response stream after raw() returns.
+    const timeout = AbortSignal.timeout(this.timeoutMs);
+    const signal = init?.signal && AbortSignal.any ? AbortSignal.any([init.signal, timeout]) : timeout;
+    return this.transport(url, { ...init, headers, signal });
   }
 }

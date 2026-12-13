@@ -172,7 +172,7 @@ export interface Order {
   buyerShippingCostCurrency?: string;
   createdAt?: string;
   id?: string;
-  itemIDs?: DbStringArray;
+  itemIDs?: string[];
   merchantCode?: string;
   notes?: string;
   orderCode?: string;

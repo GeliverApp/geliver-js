@@ -12,7 +12,7 @@ export class ProvidersResource {
 
   /** List provider accounts (returns full envelope). */
   listAccounts(): Promise<ResponseEnvelope<ProviderAccount[]>> {
-    return this.http.request('GET', '/provideraccounts');
+    return this.http.request('GET', '/provideraccounts', { keepEnvelope: true });
   }
 
   /** Delete provider account connection. */

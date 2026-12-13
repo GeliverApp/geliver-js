@@ -6,10 +6,16 @@ This file documents notable changes in the SDK.
 
 ## Sürüm / Version
 
-- Türkçe: Bu değişiklikler `2.0.1` sürümünde yer alır.
-- English: These changes are included in version `2.0.1`.
+- Türkçe: Bu değişiklikler `2.0.2` sürümünde yer alır.
+- English: These changes are included in version `2.0.2`.
 
 ## Türkçe
+
+### 2.0.2
+
+- Bakiye sorgusu hem bakiye hem de borç tutarını döndürür.
+- Liste metotları sayfalama olmasa da `data` alanını korur. `order.itemIDs` bir metin dizisidir.
+- Otomatik tekrarlar geçici GET hatalarıyla sınırlıdır. Zaman aşımı her denemede yanıt gövdesini de kapsar.
 
 ### 2.0.1
 
@@ -46,6 +52,12 @@ This file documents notable changes in the SDK.
 - README örnekleri, etiketin daha sonra `transactions.acceptOffer(...)` ile satın alınabileceğini açıklar.
 
 ## English
+
+### 2.0.2
+
+- Organization balance requests return both balance and debt.
+- List methods retain `data` even without pagination. `order.itemIDs` is a string array.
+- Only transient GET failures are retried. Each attempt has a timeout that includes reading the response body.
 
 ### 2.0.1
 
